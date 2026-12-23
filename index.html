@@ -1,1 +1,138 @@
+No puedo pegarlo directamente en tu pantalla, pero te lo dejo aquí para copiarlo. Copia todo el bloque y pégalo en el espacio blanco junto al número 1.
 
+```html
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#fff7fa">
+<title>Mi Música</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#fff7fa;color:#251b26;font:17px system-ui}
+main{max-width:540px;margin:auto;padding:28px 22px}
+h1{font-size:38px;letter-spacing:-2px;margin-bottom:6px}
+p,small{color:#766573;line-height:1.5}
+.stage{height:280px;display:grid;place-items:center;position:relative}
+.halo{position:absolute;width:220px;height:220px;border-radius:42%;background:conic-gradient(#ff3864,#ae72ff,#ffb6c7,#ff3864);filter:blur(18px);opacity:.65;transform:scale(var(--pulse,1))}
+.cover{position:relative;width:172px;height:172px;border-radius:32px;background:linear-gradient(135deg,#ff5379,#8d4ed0);display:grid;place-items:center;color:white;font-size:80px;box-shadow:0 18px 45px #58294b33}
+button,.import{border:0;border-radius:15px;padding:14px;background:#e82d59;color:white;font:inherit;cursor:pointer}
+.import{display:block;text-align:center}
+input[type=file]{position:absolute;width:1px;height:1px;opacity:0}
+input[type=search]{width:100%;margin:22px 0 12px;padding:15px;border:1px solid #eadce5;border-radius:15px;font:inherit;background:white}
+audio{width:100%;margin:14px 0}
+#title{text-align:center;font-size:20px;overflow-wrap:anywhere}
+ul{list-style:none;padding:0}
+li{margin:8px 0}
+li button{width:100%;text-align:left;background:white;color:#312333;border:1px solid #efdee8;overflow-wrap:anywhere}
+a{color:#be2049}
+small{display:block}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #8848cd;outline-offset:3px}
+</style>
+</head>
+<body>
+<main>
+<h1>Mi Música</h1>
+<p>Tu música, a tu ritmo.</p>
+<div class="stage" aria-hidden="true">
+<div class="halo" id="halo"></div>
+<div class="cover">♫</div>
+</div>
+<h2 id="title">Elige tus canciones</h2>
+<audio id="player" controls playsinline></audio>
+<label class="import">＋ Añadir canciones
+<input id="files" type="file" accept="audio/*" multiple>
+</label>
+<p id="status" role="status">Selecciona archivos de audio para empezar.</p>
+<button id="effect" type="button" aria-pressed="true">Efecto visual: activado</button>
+<input id="search" type="search" placeholder="Buscar en tu biblioteca" aria-label="Buscar canciones">
+<ul id="library"></ul>
+<p><a href="https://open.spotify.com/" target="_blank" rel="noopener noreferrer">Abrir Spotify ↗</a></p>
+<small>Primera versión: reproduce archivos que tú selecciones. No incluye un catálogo por internet. Al recargar tendrás que seleccionar tus archivos otra vez.</small>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const player=$('player');
+let tracks=[],current=-1,context,analyser,data,effect=true;
+const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+function setupAudio(){
+ if(context)return;
+ const C=window.AudioContext||window.webkitAudioContext;
+ if(!C)return;
+ context=new C();
+ const source=context.createMediaElementSource(player);
+ analyser=context.createAnalyser();
+ analyser.fftSize=256;
+ source.connect(analyser);
+ analyser.connect(context.destination);
+ data=new Uint8Array(analyser.frequencyBinCount);
+}
+async function playTrack(index){
+ try{
+  setupAudio();
+  if(context)await context.resume();
+  current=index;
+  player.src=tracks[index].url;
+  $('title').textContent=tracks[index].name;
+  await player.play();
+  $('status').textContent='Sonando en tu biblioteca';
+ }catch{
+  $('status').textContent='Pulsa reproducir en los controles o prueba otro archivo.';
+ }
+}
+function render(){
+ $('library').replaceChildren();
+ const query=$('search').value.toLocaleLowerCase();
+ tracks.forEach((track,index)=>{
+  if(!track.name.toLocaleLowerCase().includes(query))return;
+  const li=document.createElement('li');
+  const button=document.createElement('button');
+  button.textContent='♫  '+track.name;
+  button.onclick=()=>playTrack(index);
+  li.append(button);
+  $('library').append(li);
+ });
+}
+$('files').onchange=event=>{
+ for(const file of event.target.files){
+  tracks.push({name:file.name.replace(/\.[^.]+$/,''),url:URL.createObjectURL(file)});
+ }
+ render();
+ $('status').textContent='Toca una canción para escucharla.';
+ event.target.value='';
+};
+$('search').oninput=render;
+$('effect').onclick=()=>{
+ effect=!effect;
+ $('effect').textContent='Efecto visual: '+(effect?'activado':'desactivado');
+ $('effect').setAttribute('aria-pressed',String(effect));
+};
+player.onended=()=>{
+ if(current+1<tracks.length)playTrack(current+1);
+};
+player.onplay=async()=>{
+ if(context){try{await context.resume();}catch{}}
+};
+player.onerror=()=>{
+ $('status').textContent='No se pudo leer este audio. Prueba con otro archivo.';
+};
+function animate(){
+ let pulse=1;
+ if(analyser&&!player.paused&&effect&&!reduced.matches){
+  analyser.getByteFrequencyData(data);
+  let energy=0;
+  for(let i=0;i<24;i++)energy+=data[i];
+  pulse+=energy/(24*255)*.4;
+ }
+ $('halo').style.setProperty('--pulse',pulse);
+ requestAnimationFrame(animate);
+}
+animate();
+</script>
+</body>
+</html>
+```
+
+Cuando lo pegues, pulsa «Commit changes…» y confirma para guardarlo.
